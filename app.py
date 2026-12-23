@@ -2,7 +2,7 @@ import json
 from pathlib import Path
 import streamlit as st
 from jinja2 import Template
-
+from collector import fetch_real_data
 DATA_DIR = Path("data")
 DATA_DIR.mkdir(exist_ok=True)
 
@@ -166,10 +166,16 @@ def sample_data(date):
     }
 
 
+@st.cache_data(ttl=1800, show_spinner="正在采集数据...")
 def load_data(date):
-    p = DATA_DIR / f"{date}.json"
-    if p.exists():
-        return json.loads(p.read_text(encoding="utf-8"))
+    try:
+        real = fetch_real_data(date)
+        if real["limit_up"]["ladder"] and (
+            real["announcements"]["risk"] or real["announcements"]["suspend_resume"]
+        ):
+            return real
+    except Exception as e:
+        st.warning(f"真实数据采集失败，已回退示例数据：{e}")
     return sample_data(date)
 
 
